@@ -398,6 +398,25 @@ def test_tess_cube_cutout_not_in_footprint(cube_file):
             TessCubeCutout(cube_file, coord, 3)
 
 
+@pytest.mark.parametrize(
+    "px_x, px_y",
+    [
+        (-4, 5),  # ymax <= 0 (negative slice bug)
+        (5, -4),  # xmax <= 0
+        (14, 5),  # ymin >= ymax_cube
+        (5, 14),  # xmin >= xmax_cube
+    ],
+)
+def test_tess_cube_cutout_off_edge_convergent_wcs(cube_file: Path, cube_wcs: WCS, px_x: int, px_y: int):
+    """Test that a cutout just off each edge of a cube file (where WCS still converges) raises a warning and error."""
+    coord: SkyCoord = cube_wcs.pixel_to_world(px_x, px_y)
+    with pytest.warns(DataWarning) as record:
+        with pytest.raises(InvalidQueryError) as exc_info:
+            TessCubeCutout([cube_file], coord, 4, threads=1)
+    assert any("Cutout footprint does not overlap" in str(w.message) for w in record)
+    assert "Cube cutout contains no data!" in str(exc_info.value)
+
+
 def test_tess_cube_cutout_not_spoc(cube_file, tmpdir, cutout_size, coordinates):
     # Make a copy of the cube file and modify it to not be SPOC compliant
     with fits.open(cube_file) as hdul:

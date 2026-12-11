@@ -481,20 +481,21 @@ class TessCubeCutout(CubeCutout):
         # Read in file data
         cube = self._load_file_data(file)
 
-        # Parse table info
-        cube_wcs = self._parse_table_info(cube[2].data)
-
-        # Get cutouts
         try:
-            cutout = self.CubeCutoutInstance(cube, file, cube_wcs, self)
-        except InvalidQueryError:
-            warnings.warn(f"Cutout footprint does not overlap with data in {file}, skipping...", DataWarning)
-            cube.close()
-            return
+            # Parse table info
+            cube_wcs = self._parse_table_info(cube[2].data)
 
-        # Build TPF
-        self._build_tpf(cube, cutout)
-        cube.close()
+            # Get cutouts
+            try:
+                cutout = self.CubeCutoutInstance(cube, file, cube_wcs, self)
+            except InvalidQueryError:
+                warnings.warn(f"Cutout footprint does not overlap with data in {file}, skipping...", DataWarning)
+                return
+
+            # Build TPF
+            self._build_tpf(cube, cutout)
+        finally:
+            cube.close()
 
         # Log coordinates
         log.debug("Cutout center coordinate: %s, %s", self._coordinates.ra.deg, self._coordinates.dec.deg)

@@ -429,6 +429,10 @@ class CubeCutout(Cutout, ABC):
             # Get the cube's shape limits
             xmax_cube, ymax_cube, _, _ = transposed_cube.shape
 
+            # Check the cutout overlaps the cube footprint
+            if (xmax <= 0) or (xmin >= xmax_cube) or (ymax <= 0) or (ymin >= ymax_cube):
+                raise InvalidQueryError("Cutout location is not in image footprint!")
+
             # Adjust limits and compute padding
             padding = np.zeros((3, 2), dtype=int)
             xmin, padding[1, 0] = max(0, xmin), max(0, -xmin)

@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]
 - Bugfix so cube cutouts release memory when dropped by breaking the ``CubeCutoutInstance`` parent reference cycle. [#214]
 
