@@ -923,6 +923,39 @@ def test_asdf_cutout_gwcs(images, center_coord):
 
 
 @pytest.mark.parametrize(
+    "position",
+    [(500, 500), (5, 500), (995, 500), (500, 5), (500, 995), (5, 5), (995, 995)],
+)
+def test_asdf_cutout_gwcs_at_detector_edges(images, position):
+    with asdf.open(images[0]) as original:
+        original_gwcs = original["roman"]["meta"]["wcs"]
+        target = original_gwcs.pixel_to_world(*position)
+        result = ASDFCutout(images[0], target, cutout_size=[20, 40], lite=False)
+        cutout = result.cutouts["cutout"][0]
+        cutout_gwcs = result.asdf_cutouts["cutout"][0]["roman"]["meta"]["wcs"]
+        fits_wcs = WCS(result.fits_cutouts["cutout"][0]["CUTOUT"].header)
+
+        assert cutout.data.shape == (40, 20)
+        assert cutout_gwcs.pixel_shape == (20, 40)
+        assert cutout_gwcs.array_shape == (40, 20)
+        assert cutout_gwcs.bounding_box.intervals[0].lower == 0
+        assert cutout_gwcs.bounding_box.intervals[0].upper == 19
+        assert cutout_gwcs.bounding_box.intervals[1].lower == 0
+        assert cutout_gwcs.bounding_box.intervals[1].upper == 39
+
+        x = np.array([0, 10, 19])
+        y = np.array([0, 20, 39])
+        x_offset = cutout.slices_original[1].start - cutout.slices_cutout[1].start
+        y_offset = cutout.slices_original[0].start - cutout.slices_cutout[0].start
+        cutout_sky = cutout_gwcs.pixel_to_world(x, y)
+        original_sky = SkyCoord(*original_gwcs(x + x_offset, y + y_offset, with_bounding_box=False), unit="deg")
+        assert np.all(cutout_sky.separation(original_sky) < 1e-6 * u.arcsec)
+        assert np.all(cutout_sky.separation(fits_wcs.pixel_to_world(x, y)) < 0.015 * u.arcsec)
+        target_pixel = cutout_gwcs.invert(target.ra.deg, target.dec.deg)
+        assert np.allclose(target_pixel, (position[0] - x_offset, position[1] - y_offset), atol=1e-4)
+
+
+@pytest.mark.parametrize(
     ("is_installed", "warn_msg"),
     [(True, "not available in the correct version"), (False, "package cannot be imported")],
 )
