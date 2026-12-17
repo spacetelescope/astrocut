@@ -963,10 +963,7 @@ class ASDFCutout(ImageCutout):
         Slice the original gwcs object.
 
         "Slices" the original gwcs object down to the cutout shape.  This is a hack
-        until proper gwcs slicing is in place a la fits WCS slicing.  The ``slices``
-        keyword input is a tuple with the x, y cutout boundaries in the original image
-        array, e.g. ``cutout.slices_original``.  Astropy Cutout2D slices are in the form
-        ((ymin, ymax, None), (xmin, xmax, None))
+        until proper gwcs slicing is in place a la fits WCS slicing.
 
         Parameters
         ----------
@@ -985,17 +982,16 @@ class ASDFCutout(ImageCutout):
 
         # Get the cutout array bounds and create a new shift transform to the cutout
         # Add the new transform to the gwcs
-        slices = cutout.slices_original
-        xmin, xmax = slices[1].start, slices[1].stop
-        ymin, ymax = slices[0].start, slices[0].stop
-        shape = (xmax - xmin, ymax - ymin)
+        xmin = cutout.slices_original[1].start - cutout.slices_cutout[1].start
+        ymin = cutout.slices_original[0].start - cutout.slices_cutout[0].start
+        ny, nx = cutout.shape
         offsets = models.Shift(xmin, name="cutout_offset1") & models.Shift(ymin, name="cutout_offset2")
         tmp.insert_transform("detector", offsets, after=True)
 
         # Modify the gwcs bounding box to the cutout shape
-        tmp.bounding_box = ((0, shape[0] - 1), (0, shape[1] - 1))
-        tmp.pixel_shape = shape
-        tmp.array_shape = shape[::-1]
+        tmp.bounding_box = ((0, nx - 1), (0, ny - 1))
+        tmp.pixel_shape = (nx, ny)
+        tmp.array_shape = (ny, nx)
         return tmp
 
     @staticmethod
