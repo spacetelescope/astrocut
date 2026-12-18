@@ -385,14 +385,16 @@ class FITSCutout(ImageCutout):
             The cutout object.
         """
         log.debug("Original image shape: %s", img_section.shape)
-        cutout = Cutout2D(img_section,
-                          position=self._coordinates,
-                          size=(self._cutout_size[1], self._cutout_size[0]),
-                          wcs=img_wcs,
-                          mode='partial',
-                          fill_value=self._fill_value,
-                          copy=True,
-                          limit_rounding_method=self.round_func)
+        cutout = Cutout2D(
+            img_section,
+            position=self._coordinates,
+            size=(self._cutout_size[1], self._cutout_size[0]),
+            wcs=img_wcs,
+            mode="partial",
+            fill_value=self._fill_value,
+            copy=True,
+            limit_rounding_method=self.round_func,
+        )
         log.debug("Image cutout shape: %s", cutout.data.shape)
         return cutout
 
