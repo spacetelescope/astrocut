@@ -94,6 +94,10 @@ class Cutout(BaseCutout, ABC):
             )
         self._limit_rounding_method = limit_rounding_method
 
+        # Assign the rounding function based on the limit rounding method
+        rounding_funcs = {"round": np.round, "ceil": np.ceil, "floor": np.floor}
+        self.round_func = rounding_funcs[self._limit_rounding_method]
+
         if not isinstance(fill_value, int) and not isinstance(fill_value, float):
             raise InvalidInputError("Fill value must be an integer or a float.")
         self._fill_value = fill_value
@@ -172,11 +176,8 @@ class Cutout(BaseCutout, ABC):
                 raise InvalidInputError(f"Cutout size unit {size.unit.aliases[0]} is not supported.")
 
             # Round the limits according to the requested method
-            rounding_funcs = {"round": np.round, "ceil": np.ceil, "floor": np.floor}
-            round_func = rounding_funcs[self._limit_rounding_method]
-
-            lims[axis, 0] = int(round_func(center_pixel[axis] - dim))
-            lims[axis, 1] = int(round_func(center_pixel[axis] + dim))
+            lims[axis, 0] = int(self.round_func(center_pixel[axis] - dim))
+            lims[axis, 1] = int(self.round_func(center_pixel[axis] + dim))
 
             # The case where the requested area is so small it rounds to zero
             if lims[axis, 0] == lims[axis, 1]:
