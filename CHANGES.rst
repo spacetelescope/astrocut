@@ -10,6 +10,9 @@ Breaking Changes
 ^^^^^^^^^^^^^^^^
 
 - Removed support for Python 3.10. [#217]
+- ``FITSCutout`` cutout objects are now ``astropy.nddata.Cutout2D`` instances rather than custom ``CutoutInstance`` objects.
+  The new ``Cutout2D`` objects provide all of the attributes of the previous ``CutoutInstance`` objects but are fully
+  compatible with ``astropy.nddata`` and its associated utilities. [#222]
 
 
 1.5.0 (2026-11-12)
