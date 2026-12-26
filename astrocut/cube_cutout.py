@@ -124,28 +124,17 @@ class CubeCutout(Cutout, ABC):
         ~astropy.wcs.NoWcsKeywordsFoundError
             If no rows contain valid WCS keywords.
         """
-        # Find the middle row of the table
-        data_ind = len(table_data) // 2
-        table_row = None
+        # Start in the middle and wrap around once, checking every row at most once.
+        n_rows = len(table_data)
+        for offset in range(n_rows):
+            data_ind = (n_rows // 2 + offset) % n_rows
+            table_row = table_data[data_ind]
+            if table_row[wcs_axes_keyword] == wcs_axes_value:
+                break
+        else:
+            raise wcs.NoWcsKeywordsFoundError("No FFI rows contain valid WCS keywords.")
 
-        # Iterate to find a row containing valid WCS information
-        while table_row is None:
-            if data_ind == len(table_data):
-                # Reset the index to the first row
-                data_ind = 0
-            elif data_ind == (len(table_data) // 2) - 1:
-                # Error if all indices have been checked
-                raise wcs.NoWcsKeywordsFoundError("No FFI rows contain valid WCS keywords.")
-
-            # Making sure we have a row with wcs info.
-            row = table_data[data_ind]
-            if row[wcs_axes_keyword] == wcs_axes_value:
-                table_row = row
-            else:
-                # If not found, move to the next
-                data_ind += 1
-
-        log.debug("Using WCS from row %s out of %s", data_ind, len(table_data))
+        log.debug("Using WCS from row %s out of %s", data_ind, n_rows)
 
         # Convert the row into a FITS header
         wcs_header = fits.Header()
