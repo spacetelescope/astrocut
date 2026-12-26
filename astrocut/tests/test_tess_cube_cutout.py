@@ -482,6 +482,32 @@ def test_parse_table_wcs_walks_outward_from_middle():
     assert wcs_header["FFI_FILE"] == "ffi_0.fits"
 
 
+@pytest.mark.parametrize("valid_index", range(4))
+def test_parse_table_wcs_checks_every_row(valid_index):
+    ctype2_values = ["INVALID"] * 4
+    ctype2_values[valid_index] = "DEC--TAN-SIP"
+    table_data = _make_table_data(ctype2_values)
+
+    _, header = TessCubeCutout.parse_table_wcs(table_data, return_header=True)
+    assert header["FFI_FILE"] == f"ffi_{valid_index}.fits"
+
+
+@pytest.mark.parametrize("n_rows", range(4))
+def test_parse_table_wcs_terminates_on_small_invalid_tables(n_rows):
+    # Fail on a repeated read instead of hanging if the search wraps more than once.
+    class InvalidRows(list):
+        def __getitem__(self, index):
+            assert index not in visited
+            visited.add(index)
+            return super().__getitem__(index)
+
+    visited = set()
+    table_data = InvalidRows([{"CTYPE2": "INVALID"}] * n_rows)
+    with pytest.raises(NoWcsKeywordsFoundError):
+        TessCubeCutout.parse_table_wcs(table_data)
+    assert len(visited) == n_rows
+
+
 def test_parse_table_wcs_no_valid_row():
     """Test that a NoWcsKeywordsFoundError is raised when no row has valid WCS keywords."""
 
