@@ -430,12 +430,11 @@ def center_on_path(
     # Building the aperture extension if possible
     if img_wcs:
         aperture = np.zeros(img_wcs.array_shape, dtype=np.int32)
+        ny, nx = aperture.shape
         x_arr, y_arr = img_wcs.world_to_pixel(SkyCoord(cutout_table["TGT_RA"], cutout_table["TGT_DEC"], unit="deg"))
-        x_2 = size[0] / 2
-        y_2 = size[1] / 2
-
-        for x, y in zip(x_arr, y_arr):
-            aperture[int(x - x_2) : int(x + x_2), int(y - y_2) : int(y + y_2)] = 1
+        # Numpy arrays are indexed [y, x]
+        for (xmin, xmax), (ymin, ymax) in _get_bounds(x_arr, y_arr, size):
+            aperture[max(ymin, 0) : min(ymax, ny), max(xmin, 0) : min(xmax, nx)] = 1
 
         aperture_hdu = fits.ImageHDU(data=aperture)
         aperture_hdu.header["EXTNAME"] = "APERTURE"

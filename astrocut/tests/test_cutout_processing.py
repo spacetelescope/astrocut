@@ -411,7 +411,7 @@ def test_path_to_footprints_non_square_image():
 @pytest.mark.parametrize("num_points", [3, 5])
 @pytest.mark.parametrize("crval1", [250.35, 0.0])
 def test_center_on_path_aperture_and_positions(tmpdir, num_points, crval1):
-    """The path is followed for short paths and across RA = 0."""
+    """The path is followed for short paths and across RA = 0, and the aperture marks the path pixels as [y, x]."""
     ffi_files = create_test_ffis(100, 10, dir_name=tmpdir)
     for fle in ffi_files:
         with fits.open(fle, mode="update") as hdul:
@@ -439,3 +439,7 @@ def test_center_on_path_aperture_and_positions(tmpdir, num_points, crval1):
         x, y = img_wcs.world_to_pixel(SkyCoord(table["TGT_RA"], table["TGT_DEC"], unit="deg"))
         assert np.allclose(x, np.interp(table["TIME"] + 2457000, path_times, xs), atol=0.1)
         assert np.allclose(y, 30.2, atol=0.1)
+
+        rows, cols = np.nonzero(hdul[2].data)
+        assert (rows.min(), rows.max()) == (28, 32)
+        assert cols.min() < 25 and cols.max() > 75
