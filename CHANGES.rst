@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix so ``Path`` and ``S3Path`` inputs work across ``Cutout`` subclasses (converting ``S3Path`` to its ``s3://`` URI and stringifying ``Path`` in ``FITSCutout._load_file_data``).
 - Bugfix in ``FITSCutout`` so integer images extending past the image edge fall back to ``fill_value=0`` when the configured fill value is non-finite (such as the default ``NaN``).
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]

@@ -210,7 +210,7 @@ class FITSCutout(ImageCutout):
         """
         # Account for cloud-hosted files
         fsspec_kwargs = None
-        if "s3://" in input_file:
+        if "s3://" in str(input_file):
             fsspec_kwargs = {"anon": True}
             if self._fsspec_kwargs:
                 fsspec_kwargs.update(self._fsspec_kwargs)

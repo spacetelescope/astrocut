@@ -70,6 +70,8 @@ class Cutout(BaseCutout, ABC):
         # Ensure that input files are in a list
         if isinstance(input_files, str) or isinstance(input_files, Path):
             input_files = [input_files]
+        # S3Path objects are opened by their URI, their string form looks like a local path
+        input_files = [file.as_uri() if isinstance(file, S3Path) else file for file in input_files]
         self._input_files = input_files
 
         # Get coordinates as a SkyCoord object

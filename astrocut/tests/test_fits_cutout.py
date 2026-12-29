@@ -751,3 +751,11 @@ def test_fits_cutout_integer_image_partial_overlap(tmp_path, dtype):
     assert cutout.dtype.kind == data.dtype.kind
     assert np.array_equal(cutout[:, 2:], data[23:28, :3])
     assert (cutout[:, :2] == 0).all()
+
+
+def test_fits_cutout_path_input(tmp_path):
+    """Path objects are accepted as input, alone or in a list."""
+    file = _write_image(tmp_path / "img.fits", np.ones((50, 50), dtype=np.float32))
+    coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
+    for input_files in (Path(file), [Path(file)]):
+        assert FITSCutout(input_files, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)
