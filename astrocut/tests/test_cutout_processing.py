@@ -406,3 +406,36 @@ def test_path_to_footprints_non_square_image():
     # The second y is outside of the image, but smaller than the number of columns
     footprints = cutout_processing.path_to_footprints(img_wcs.pixel_to_world([500, 505], [2070, 2100]), [4, 4], img_wcs)
     assert footprints[0]["size"] == (4, 4)
+
+
+@pytest.mark.parametrize("num_points", [3, 5])
+@pytest.mark.parametrize("crval1", [250.35, 0.0])
+def test_center_on_path_aperture_and_positions(tmpdir, num_points, crval1):
+    """The path is followed for short paths and across RA = 0."""
+    ffi_files = create_test_ffis(100, 10, dir_name=tmpdir)
+    for fle in ffi_files:
+        with fits.open(fle, mode="update") as hdul:
+            for hdu in hdul[1:]:
+                hdu.header.update({"CRVAL1": crval1, "CRPIX1": 50.0, "CRPIX2": 50.0})
+    cube_file = CubeFactory().make_cube(ffi_files, os.path.join(tmpdir, "test_cube.fits"), verbose=False)
+    cutout_maker = CutoutFactory()
+    cutout_file = cutout_maker.cube_cut(cube_file, f"{crval1} 2.28", 90, output_path=tmpdir)
+    img_wcs = cutout_maker.cube_wcs
+    img_wcs.array_shape = (100, 100)
+
+    # Path moves along x only, across the middle of the image
+    times = fits.getdata(cutout_file, 1)["TIME"] + 2457000
+    path_times = np.linspace(times[0], times[-1], num_points)
+    xs = np.linspace(20, 80, num_points)
+    path = Table(
+        {"time": Time(path_times, format="jd"), "position": img_wcs.pixel_to_world(xs, np.full(num_points, 30.2))}
+    )
+
+    output = cutout_processing.center_on_path(
+        path, [5, 5], [cutout_file], img_wcs=img_wcs, output_path=str(tmpdir), verbose=False
+    )
+    with fits.open(output) as hdul:
+        table = hdul[1].data
+        x, y = img_wcs.world_to_pixel(SkyCoord(table["TGT_RA"], table["TGT_DEC"], unit="deg"))
+        assert np.allclose(x, np.interp(table["TIME"] + 2457000, path_times, xs), atol=0.1)
+        assert np.allclose(y, 30.2, atol=0.1)

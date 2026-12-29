@@ -152,7 +152,11 @@ def _moving_target_focus(path, size, cutout_fles, verbose=False):
 
     cutout_table_list = list()
 
-    tck_tuple, u = splprep([path["position"].ra, path["position"].dec], u=path["time"].jd, s=0)
+    # Unwrap the RAs so that a path that crosses RA = 0 is continuous
+    ra = np.unwrap(path["position"].ra.deg, period=360)
+    dec = path["position"].dec.deg
+    # Paths with less than four points are too short for a cubic spline
+    tck_tuple, u = splprep([ra, dec], u=path["time"].jd, s=0, k=min(3, len(path) - 1))
 
     for fle in cutout_fles:
         log.debug("Processing file: %s", fle)
