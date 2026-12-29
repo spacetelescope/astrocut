@@ -110,8 +110,13 @@ def test_tess_cube_cutout(cube_file, num_images, cutout_size, coordinates, cutou
     assert isinstance(cutout_wcs, WCS)
     assert np.all(np.round(cutout_wcs.world_to_pixel(coordinates)) == (cutout_size // 2, cutout_size // 2))
     assert cutout_wcs.pixel_shape == (cutout_size, cutout_size)
-    assert cutout.wcs_fit["WCS_MSEP"][0] == 0
-    assert cutout.wcs_fit["WCS_SIG"][0] == 0
+    # Goodness of fit measures compare the linear cutout WCS with the full FFI WCS
+    yy, xx = np.mgrid[0:cutout_size, 0:cutout_size]
+    xmin, ymin = cutout.cutout_lims[:, 0]
+    seps = cutout_wcs.pixel_to_world(xx, yy).separation(cutout.cube_wcs.pixel_to_world(xx + xmin, yy + ymin)).deg
+    assert np.isclose(cutout.wcs_fit["WCS_MSEP"][0], seps.max(), rtol=1e-3, atol=1e-10)
+    assert cutout.wcs_fit["WCS_MSEP"][0] > 0
+    assert np.isclose(cutout.wcs_fit["WCS_SIG"][0], np.sqrt((seps**2).sum()), rtol=1e-3, atol=1e-10)
 
 
 def test_tess_cube_cutout_tpf(cube_file, num_images, cutout_size, coordinates, cutout_lims):

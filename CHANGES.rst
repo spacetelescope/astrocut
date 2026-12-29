@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix so ``WCS_MSEP`` and ``WCS_SIG`` in cube cutout headers measure residuals against the full FFI WCS rather than always reporting zero.
 - Bugfix so ``ra_dec_crossmatch`` / ``_crossmatch_polygon`` computes cutout search-box corners using spherical sky offsets instead of raw RA offsets, preventing missed overlapping CCDs at non-zero declinations.
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]

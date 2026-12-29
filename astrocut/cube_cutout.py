@@ -543,7 +543,6 @@ class CubeCutout(Cutout, ABC):
 
             # Fit a linear WCS
             linear_wcs = fit_wcs_from_points([pix_inds[:, 0], pix_inds[:, 1]], world_pix, proj_point="center")
-            self.wcs = linear_wcs
 
             # Evaluate fit using all the pixels in the cutout
             full_pix_inds = np.array(list(product(range(width), range(height))))
@@ -554,6 +553,9 @@ class CubeCutout(Cutout, ABC):
             dists = world_pix_original.separation(world_pix_fitted).to("deg")
             max_dist = dists.max().value
             sigma = np.sqrt(np.sum(dists.value**2))
+
+            # The linear WCS replaces the full WCS only after the residuals have been computed
+            self.wcs = linear_wcs
 
             # Store fit quality metrics
             self.wcs_fit["WCS_MSEP"][0] = max_dist
