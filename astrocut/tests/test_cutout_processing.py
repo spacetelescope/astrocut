@@ -392,3 +392,17 @@ def test_combiner(tmpdir):
     assert len(combiner.input_hdulists[0]) == 2
 
     comb_hdu = combiner.combine(memory_only=True)
+
+
+def test_path_to_footprints_non_square_image():
+    """Points are checked against the matching image axis (array_shape is ny, nx)."""
+    img_wcs = WCS(WCS_STR, relax=True)
+    img_wcs.array_shape = (2078, 2136)
+
+    # x is inside of the image, but larger than the number of rows
+    footprints = cutout_processing.path_to_footprints(img_wcs.pixel_to_world([2100, 2110], [500, 505]), [4, 4], img_wcs)
+    assert footprints[0]["size"] == (9, 14)
+
+    # The second y is outside of the image, but smaller than the number of columns
+    footprints = cutout_processing.path_to_footprints(img_wcs.pixel_to_world([500, 505], [2070, 2100]), [4, 4], img_wcs)
+    assert footprints[0]["size"] == (4, 4)

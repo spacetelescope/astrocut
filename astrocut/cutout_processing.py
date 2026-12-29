@@ -325,7 +325,8 @@ def path_to_footprints(path, size, img_wcs, max_pixels=10000):
     x, y = img_wcs.world_to_pixel(path)
 
     # Removing any coordinates outside of the img wcs
-    valid_locs = ((x >= 0) & (x < img_wcs.array_shape[0])) & ((y >= 0) & (y < img_wcs.array_shape[1]))
+    ny, nx = img_wcs.array_shape
+    valid_locs = ((x >= 0) & (x < nx)) & ((y >= 0) & (y < ny))
     x = x[valid_locs]
     y = y[valid_locs]
 

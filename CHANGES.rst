@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix in ``path_to_footprints`` to check pixel coordinates against ``(nx, ny)`` matching ``img_wcs.array_shape`` order ``(ny, nx)``.
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]
