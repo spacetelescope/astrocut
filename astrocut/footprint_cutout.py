@@ -254,16 +254,16 @@ def _crossmatch_polygon(
     ra_offset = ((max(px_size[0], min_offset) * arcsec_per_px) / 2) * u.arcsec
     dec_offset = ((max(px_size[1], min_offset) * arcsec_per_px) / 2) * u.arcsec
 
-    # Calculate RA and Dec boundaries
-    ra_bounds = [ra - ra_offset, ra + ra_offset]
-    dec_bounds = [dec - dec_offset, dec + dec_offset]
-
-    # Get RA and Dec for four corners of rectangle
-    ras = [ra_bounds[0].value, ra_bounds[1].value, ra_bounds[1].value, ra_bounds[0].value]
-    decs = [dec_bounds[0].value, dec_bounds[0].value, dec_bounds[1].value, dec_bounds[1].value]
+    # Get RA and Dec for four corners of rectangle. The offsets are angles on the sky, so the
+    # difference in RA depends on the declination
+    center = SkyCoord(ra, dec)
+    corners = center.spherical_offsets_by(
+        u.Quantity([-ra_offset, ra_offset, ra_offset, -ra_offset]),
+        u.Quantity([-dec_offset, -dec_offset, dec_offset, dec_offset]),
+    )
 
     # Create SphericalPolygon for comparison
-    cutout_fp = SphericalPolygon.from_radec(ras, decs, center=(ra, dec))
+    cutout_fp = SphericalPolygon.from_radec(corners.ra.deg, corners.dec.deg, center=(center.ra.deg, center.dec.deg))
 
     # Find indices of FFIs that intersect with the cutout
     ffi_inds = FootprintCutout._ffi_intersect(all_ffis, cutout_fp)
