@@ -549,3 +549,17 @@ def test_cutout_wcs_accuracy(tmp_path, crval, size):
     # The pixel scale is right as well
     area = abs(np.linalg.det(cutout.wcs.pixel_scale_matrix))
     assert np.isclose(area, abs(np.linalg.det(ffi_wcs.pixel_scale_matrix)), rtol=1e-2)
+
+
+def test_tess_cube_cutout_ffi_file_names(tmp_path):
+    """The complete names of the FFIs are in the cutout, their usual length is 44 characters."""
+    basename = "tess20182061929{:02d}-s0001-4-2-0120-s_ffic.fits"
+    ffi_files = create_test_ffis(10, 2, dir_name=tmp_path, basename=basename)
+    cube_file = CubeFactory().make_cube(ffi_files, tmp_path / "my_ice-cube.fits", verbose=False)
+    wcs = TessCubeCutout.parse_table_wcs(fits.getdata(cube_file, 2))
+
+    cutout = TessCubeCutout(cube_file, wcs.pixel_to_world(5, 5), 3)
+    assert list(cutout.tpf_cutouts[0][1].data["FFI_FILE"]) == [Path(file).name for file in ffi_files]
+    assert cutout.tpf_cutouts[0][1].columns["FFI_FILE"].unit is None
+    # Only the suffix "-cube" is removed from the file name
+    assert Path(cutout.write_as_tpf(tmp_path)[0]).name.startswith("my_ice_")

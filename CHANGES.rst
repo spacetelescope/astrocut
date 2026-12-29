@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix in ``TessCubeCutout`` to preserve the full ``FFI_FILE`` column format without a ``pixel`` unit, use ``removesuffix("-cube")`` instead of ``rstrip("-cube")`` for output filenames, and map ``2CDLT`` to ``CDELT2``.
 - Bugfix so ``CubeCutout`` fits the linear cutout WCS in the tangent plane around the cutout center (with a 1-pixel border for 1-pixel axes), fixing inaccurate WCS solutions for 1-2 pixel cutouts, 3-pixel cutouts across RA = 0, and cutouts near the celestial poles.
 - Bugfix so ``WCS_MSEP`` and ``WCS_SIG`` in cube cutout headers measure residuals against the full FFI WCS rather than always reporting zero.
 - Bugfix so ``ra_dec_crossmatch`` / ``_crossmatch_polygon`` computes cutout search-box corners using spherical sky offsets instead of raw RA offsets, preventing missed overlapping CCDs at non-zero declinations.
