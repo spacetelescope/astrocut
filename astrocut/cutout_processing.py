@@ -534,6 +534,7 @@ class CutoutsCombiner:
     def __init__(self, fits_list=None, exts=None, img_combiner=None):
         self.input_hdulists = None
         self.center_coord = None
+        self._default_combine_images = None
         if fits_list:
             self.load(fits_list, exts)
 
@@ -543,6 +544,7 @@ class CutoutsCombiner:
             self.combine_images = img_combiner
         else:  # load up the default combiner
             self.build_img_combiner(build_default_combine_function, builder_args=[self.input_hdulists[0], np.nan])
+            self._default_combine_images = self.combine_images
 
     def load(self, fits_list, exts=None):
         """
@@ -632,7 +634,11 @@ class CutoutsCombiner:
         for ext_hdus in self.input_hdulists:
             new_header = self.combine_headers([hdu.header for hdu in ext_hdus])
 
-            new_img = self.combine_images([hdu.data for hdu in ext_hdus])
+            combine_images = self.combine_images
+            if combine_images is self._default_combine_images:
+                # The pixels without data can be different in each extension
+                combine_images = build_default_combine_function(ext_hdus, np.nan)
+            new_img = combine_images([hdu.data for hdu in ext_hdus])
             hdu_list.append(fits.ImageHDU(data=new_img, header=new_header))
 
         if memory_only:

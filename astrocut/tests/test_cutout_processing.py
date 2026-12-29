@@ -443,3 +443,26 @@ def test_center_on_path_aperture_and_positions(tmpdir, num_points, crval1):
         rows, cols = np.nonzero(hdul[2].data)
         assert (rows.min(), rows.max()) == (28, 32)
         assert cols.min() < 25 and cols.max() > 75
+
+
+def test_combiner_missing_data_per_extension():
+    """The default combiner is the mean of the pixels that have data, in every extension."""
+    coord_header = fits.Header({"RA_OBJ": 150.0, "DEC_OBJ": 2.0})
+    cutouts = []
+    for value in (1.0, 3.0):
+        img_1 = np.full((3, 3), value)
+        img_2 = img_1.copy()
+        if value == 1:
+            img_2[0, 0] = np.nan
+        cutouts.append(fits.HDUList([fits.PrimaryHDU(header=coord_header), fits.ImageHDU(img_1), fits.ImageHDU(img_2)]))
+
+    combined = cutout_processing.CutoutsCombiner(cutouts).combine(memory_only=True)
+    assert (combined[1].data == 2).all()
+    assert combined[2].data[0, 0] == 3
+    assert (combined[2].data.ravel()[1:] == 2).all()
+
+    # A combine function set by the user is used for all extensions
+    combiner = cutout_processing.CutoutsCombiner(cutouts)
+    combiner.combine_images = lambda imgs: np.nanmax(imgs, axis=0)
+    combined = combiner.combine(memory_only=True)
+    assert (combined[1].data == 3).all() and (combined[2].data == 3).all()
