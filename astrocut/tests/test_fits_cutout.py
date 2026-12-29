@@ -767,3 +767,23 @@ def test_fits_cutout_nonstandard_date(tmp_path, date_obs):
     file = _write_image(tmp_path / "img.fits", np.ones((50, 50), dtype=np.float32), **{"DATE-OBS": date_obs})
     coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
     assert FITSCutout(file, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)
+
+
+def test_write_as_img_multiple_extensions(tmp_path):
+    """One image is written for each extension of each file."""
+    rng = np.random.default_rng(0)
+    files = []
+    for i in range(2):
+        hdus = [fits.ImageHDU(rng.random((50, 50)).astype(np.float32)) for _ in range(2)]
+        for hdu in hdus:
+            add_wcs_nosip_keywords(hdu, 50)
+        files.append(str(tmp_path / f"file{i}.fits"))
+        fits.HDUList([fits.PrimaryHDU(), *hdus]).writeto(files[-1])
+    coord = WCS(fits.getheader(files[0], 1)).pixel_to_world(25, 25)
+
+    cutout = FITSCutout(files, coord, 9, extension="all")
+    paths = cutout.write_as_img(output_dir=tmp_path, output_format="png")
+    assert [Path(p).name[:5] for p in paths] == ["file0", "file0", "file1", "file1"]
+    assert len(set(paths)) == 4
+    for out_path, img in zip(paths, cutout.image_cutouts):
+        assert np.array_equal(np.array(Image.open(out_path)), np.array(img))

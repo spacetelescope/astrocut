@@ -733,7 +733,9 @@ class ImageCutout(Cutout, ABC):
 
         else:  # Write each cutout to a separate image file
             cutout_paths = []  # Store the paths of the written cutout files
-            for i, file in enumerate(self.cutouts_by_file):
+            # A file has more than one cutout if several extensions were requested
+            cutout_files = [file for file, cutouts in self.cutouts_by_file.items() for _ in cutouts]
+            for i, file in enumerate(cutout_files):
                 # Write individual cutouts to disk
                 filename = "{}_{:.7f}_{:.7f}_{}-x-{}_astrocut_{}{}".format(
                     Path(file).stem,
