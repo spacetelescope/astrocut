@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix in ``CutoutsCombiner.load`` so FITS inputs with image data in the primary HDU are loaded instead of raising ``ValueError``.
 - Bugfix in ``CutoutsCombiner`` so the default image combiner computes the no-data mask per extension rather than reusing extension 1's mask for all extensions.
 - Bugfix in ``center_on_path`` so the ``APERTURE`` extension marks pixels in ``[y, x]`` array order with bounds clamped to the image shape.
 - Bugfix in ``center_on_path`` / ``_moving_target_focus`` to unwrap right ascension across RA = 0 and lower the spline degree for paths with fewer than 4 points.

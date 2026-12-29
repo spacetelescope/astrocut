@@ -571,10 +571,10 @@ class CutoutsCombiner:
 
         if exts is None:
             # Go ahead and deal with possible presence of a primaryHeader and no data as first ext
-            if not cutout_hdulists[0][0].data:
+            if cutout_hdulists[0][0].data is None:
                 self.input_hdulists = [hdu[1:] for hdu in cutout_hdulists]
             else:
-                self.input_hdulists_hdus = cutout_hdulists
+                self.input_hdulists = cutout_hdulists
         else:
             self.input_hdulists = [hdu[exts] for hdu in cutout_hdulists]
 

@@ -466,3 +466,16 @@ def test_combiner_missing_data_per_extension():
     combiner.combine_images = lambda imgs: np.nanmax(imgs, axis=0)
     combined = combiner.combine(memory_only=True)
     assert (combined[1].data == 3).all() and (combined[2].data == 3).all()
+
+
+def test_combiner_primary_hdu_data():
+    """Images in the primary HDU are combined."""
+    coord_header = fits.Header({"RA_OBJ": 150.0, "DEC_OBJ": 2.0})
+    cutouts = [
+        fits.HDUList([fits.PrimaryHDU(np.full((3, 3), value), header=coord_header), fits.ImageHDU(np.ones((3, 3)))])
+        for value in (1.0, 3.0)
+    ]
+    combined = cutout_processing.CutoutsCombiner(cutouts).combine(memory_only=True)
+    assert len(combined) == 3
+    assert (combined[1].data == 2).all()
+    assert (combined[2].data == 1).all()
