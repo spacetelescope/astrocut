@@ -385,13 +385,19 @@ class FITSCutout(ImageCutout):
             The cutout object.
         """
         log.debug("Original image shape: %s", img_section.shape)
+
+        # Integer images cannot hold NaN, use 0 for the pixels outside of the image in that case
+        fill_value = self._fill_value
+        if np.issubdtype(img_section[:1, :1].dtype, np.integer) and not np.isfinite(fill_value):
+            fill_value = 0
+
         cutout = Cutout2D(
             img_section,
             position=self._coordinates,
             size=(self._cutout_size[1], self._cutout_size[0]),
             wcs=img_wcs,
             mode="partial",
-            fill_value=self._fill_value,
+            fill_value=fill_value,
             copy=True,
             limit_rounding_method=self.round_func,
         )
