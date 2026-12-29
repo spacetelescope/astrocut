@@ -126,8 +126,9 @@ class CubeCutout(Cutout, ABC):
         """
         # Start in the middle and wrap around once, checking every row at most once.
         n_rows = len(table_data)
+        middle_row = n_rows // 2
         for offset in range(n_rows):
-            data_ind = (n_rows // 2 + offset) % n_rows
+            data_ind = (middle_row + offset) % n_rows
             table_row = table_data[data_ind]
             if table_row[wcs_axes_keyword] == wcs_axes_value:
                 break
