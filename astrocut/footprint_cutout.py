@@ -313,7 +313,7 @@ def ra_dec_crossmatch(
             coordinates = SkyCoord(coordinates, unit="deg")
         except ValueError as e:
             raise InvalidInputError(f"Invalid coordinates input: {e}")
-    ra, dec = coordinates.ra, coordinates.dec
+    ra, dec = coordinates.icrs.ra, coordinates.icrs.dec
 
     px_size = np.zeros(2, dtype=object)
     for axis, size in enumerate(Cutout.parse_size_input(cutout_size, allow_zero=True)):

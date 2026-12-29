@@ -335,3 +335,14 @@ def test_ra_dec_crossmatch_high_declination(dec):
 
     assert len(ra_dec_crossmatch(ffis, target, 0.3 * u.deg)) == 1  # half size is 0.15 deg
     assert len(ra_dec_crossmatch(ffis, target, 0.1 * u.deg)) == 0  # half size is 0.05 deg
+
+
+def test_ra_dec_crossmatch_non_icrs_frame():
+    """Coordinates in non-ICRS frames (e.g. Galactic) are converted to ICRS."""
+    target = SkyCoord(120, -40, unit="deg")
+    corners = target.spherical_offsets_by([-0.5, 0.5, 0.5, -0.5] * u.deg, [-0.5, -0.5, 0.5, 0.5] * u.deg)
+    polygon = SphericalPolygon.from_radec(corners.ra.deg, corners.dec.deg, center=(target.ra.deg, target.dec.deg))
+    ffis = Table(names=["polygon"], dtype=[SphericalPolygon])
+    ffis["polygon"] = [polygon]
+
+    assert len(ra_dec_crossmatch(ffis, target.galactic, 0.2 * u.deg)) == 1

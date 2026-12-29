@@ -77,7 +77,7 @@ class Cutout(BaseCutout, ABC):
         if len(coordinates) == 0:
             raise InvalidInputError("At least one coordinate must be provided.")
         self._coordinates = [
-            SkyCoord(coord, unit="deg") if not isinstance(coord, SkyCoord) else coord for coord in coordinates
+            SkyCoord(coord, unit="deg") if not isinstance(coord, SkyCoord) else coord.icrs for coord in coordinates
         ]
         log.debug("Coordinates: %s", self._coordinates)
 

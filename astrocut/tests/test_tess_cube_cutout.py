@@ -563,3 +563,11 @@ def test_tess_cube_cutout_ffi_file_names(tmp_path):
     assert cutout.tpf_cutouts[0][1].columns["FFI_FILE"].unit is None
     # Only the suffix "-cube" is removed from the file name
     assert Path(cutout.write_as_tpf(tmp_path)[0]).name.startswith("my_ice_")
+
+
+def test_tess_cube_cutout_coordinate_frame(cube_file, coordinates, cutout_size):
+    """Coordinates in any frame are accepted."""
+    expected = TessCubeCutout(cube_file, coordinates, cutout_size)
+    cutout = TessCubeCutout(cube_file, SkyCoord(coordinates, unit="deg").galactic, cutout_size)
+    assert np.array_equal(cutout.cutouts[0].data, expected.cutouts[0].data)
+    assert np.isclose(cutout.tpf_cutouts[0][0].header["RA_OBJ"], expected.tpf_cutouts[0][0].header["RA_OBJ"])
