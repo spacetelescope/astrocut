@@ -759,3 +759,11 @@ def test_fits_cutout_path_input(tmp_path):
     coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
     for input_files in (Path(file), [Path(file)]):
         assert FITSCutout(input_files, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)
+
+
+@pytest.mark.parametrize("date_obs", ["", "N/A", "14/02/99"])
+def test_fits_cutout_nonstandard_date(tmp_path, date_obs):
+    """A DATE-OBS value that cannot be parsed does not prevent the cutout."""
+    file = _write_image(tmp_path / "img.fits", np.ones((50, 50), dtype=np.float32), **{"DATE-OBS": date_obs})
+    coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
+    assert FITSCutout(file, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)

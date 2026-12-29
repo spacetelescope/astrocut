@@ -254,10 +254,14 @@ class FITSCutout(ImageCutout):
         # handing off to WCS(), which otherwise translates them itself, incompletely.
         modernize_wcs_keywords(hdu_header)
 
-        if "DATE-OBS" not in hdu_header and "MJD-OBS" in hdu_header:
-            hdu_header["DATE-OBS"] = Time(hdu_header["MJD-OBS"], format="mjd").isot
-        elif "MJD-OBS" not in hdu_header and "DATE-OBS" in hdu_header:
-            hdu_header["MJD-OBS"] = Time(hdu_header["DATE-OBS"]).mjd
+        try:
+            if "DATE-OBS" not in hdu_header and "MJD-OBS" in hdu_header:
+                hdu_header["DATE-OBS"] = Time(hdu_header["MJD-OBS"], format="mjd").isot
+            elif "MJD-OBS" not in hdu_header and "DATE-OBS" in hdu_header:
+                hdu_header["MJD-OBS"] = Time(hdu_header["DATE-OBS"]).mjd
+        except (TypeError, ValueError):
+            # The date is not needed for the cutout, so a missing or nonstandard value is left as it is
+            log.debug("Observation date could not be converted, DATE-OBS and MJD-OBS are not changed.")
 
         # We are going to reroute the logging to a string stream temporarily so we can
         # intercept any message from astropy, chiefly the "Inconsistent SIP distortion information"

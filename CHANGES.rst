@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Bugfix in ``FITSCutout`` so empty or nonstandard ``DATE-OBS``/``MJD-OBS`` header values (such as ``''``, ``'N/A'``, or pre-1999 ``dd/mm/yy`` dates) do not raise an exception during WCS parsing.
 - Bugfix so ``Path`` and ``S3Path`` inputs work across ``Cutout`` subclasses (converting ``S3Path`` to its ``s3://`` URI and stringifying ``Path`` in ``FITSCutout._load_file_data``).
 - Bugfix in ``FITSCutout`` so integer images extending past the image edge fall back to ``fill_value=0`` when the configured fill value is non-finite (such as the default ``NaN``).
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
