@@ -483,27 +483,18 @@ class CubeCutout(Cutout, ABC):
             """
             raise NotImplementedError("Subclasses must implement this method.")
 
-        def _fit_cutout_wcs(self, cutout_shape: Tuple[int, int]) -> Tuple[float, float]:
+        def _fit_cutout_wcs(self, cutout_shape: Tuple[int, int]) -> None:
             """
             Given a full (including SIP coefficients) WCS for the cutout,
             calculate the best fit linear WCS and a measure of the goodness-of-fit.
 
             The new WCS is stored in ``self.wcs``.
-            Goodness-of-fit measures are returned and stored in ``self.wcs_fit``.
+            Goodness-of-fit measures are stored in ``self.wcs_fit``.
 
             Parameters
             ----------
-            cutout_wcs :  `~astropy.wcs.WCS`
-                The full (including SIP coefficients) cutout WCS object
             cutout_shape : tuple
-                The shape of the cutout in the form (width, height).
-
-            Returns
-            -------
-            max_dist : float
-                The maximum separation between the original and fitted WCS in degrees.
-            sigma : float
-                The error measurement of the fit in degrees.
+                The shape of the cutout in the form (ny, nx).
             """
             # Getting matched pixel, world coordinate pairs
             # We will choose no more than 100 pixels spread evenly throughout the image
