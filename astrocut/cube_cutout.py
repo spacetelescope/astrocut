@@ -94,10 +94,10 @@ class CubeCutout(Cutout, ABC):
         Takes the cube table (EXT 2) of image header data and builds a WCS object
         that encapsulates the WCS information for one of the underlying FFIs.
 
-        Starting at the middle row of the table, walks outward until it finds a row whose
-        ``wcs_axes_keyword`` column matches ``wcs_axes_value``, which indicates that row holds
-        a complete WCS for its FFI. A `~astropy.wcs.WCS` object is then built from that row's
-        columns.
+        Starting at the middle row of the table, scans forward and wraps once so each row is
+        checked at most once. Stops at the first row whose ``wcs_axes_keyword`` column matches
+        ``wcs_axes_value``, which indicates that row holds a complete WCS for its FFI. A
+        `~astropy.wcs.WCS` object is then built from that row's columns.
 
         Parameters
         ----------
