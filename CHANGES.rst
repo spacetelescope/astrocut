@@ -1,11 +1,11 @@
 Unreleased
 -----------
 
-- Bugfix in ``CutoutsCombiner.load`` so FITS inputs with image data in the primary HDU are loaded instead of raising ``ValueError``.
-- Bugfix in ``CutoutsCombiner`` so the default image combiner computes the no-data mask per extension rather than reusing extension 1's mask for all extensions.
-- Bugfix in ``center_on_path`` so the ``APERTURE`` extension marks pixels in ``[y, x]`` array order with bounds clamped to the image shape.
-- Bugfix in ``center_on_path`` / ``_moving_target_focus`` to unwrap right ascension across RA = 0 and lower the spline degree for paths with fewer than 4 points.
-- Bugfix in ``path_to_footprints`` to check pixel coordinates against ``(nx, ny)`` matching ``img_wcs.array_shape`` order ``(ny, nx)``.
+- Bugfix in ``CutoutsCombiner.load`` so FITS inputs with image data in the primary HDU are loaded instead of raising ``ValueError``. [#226]
+- Bugfix in ``CutoutsCombiner`` so the default image combiner computes the no-data mask per extension rather than reusing extension 1's mask for all extensions. [#226]
+- Bugfix in ``center_on_path`` so the ``APERTURE`` extension marks pixels in ``[y, x]`` array order with bounds clamped to the image shape. [#226]
+- Bugfix in ``center_on_path`` / ``_moving_target_focus`` to unwrap right ascension across RA = 0 and lower the spline degree for paths with fewer than 4 points. [#226]
+- Bugfix in ``path_to_footprints`` to check pixel coordinates against ``(nx, ny)`` matching ``img_wcs.array_shape`` order ``(ny, nx)``. [#226]
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]
