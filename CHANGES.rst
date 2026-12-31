@@ -1,11 +1,11 @@
 Unreleased
 -----------
 
-- Bugfix so ``Cutout`` classes and ``ra_dec_crossmatch`` convert non-ICRS ``SkyCoord`` inputs (such as Galactic coordinates) to ICRS instead of raising ``AttributeError``.
-- Bugfix in ``TessCubeCutout`` to preserve the full ``FFI_FILE`` column format without a ``pixel`` unit, use ``removesuffix("-cube")`` instead of ``rstrip("-cube")`` for output filenames, and map ``2CDLT`` to ``CDELT2``.
-- Bugfix so ``CubeCutout`` fits the linear cutout WCS in the tangent plane around the cutout center (with a 1-pixel border for 1-pixel axes), fixing inaccurate WCS solutions for 1-2 pixel cutouts, 3-pixel cutouts across RA = 0, and cutouts near the celestial poles.
-- Bugfix so ``WCS_MSEP`` and ``WCS_SIG`` in cube cutout headers measure residuals against the full FFI WCS rather than always reporting zero.
-- Bugfix so ``ra_dec_crossmatch`` / ``_crossmatch_polygon`` computes cutout search-box corners using spherical sky offsets instead of raw RA offsets, preventing missed overlapping CCDs at non-zero declinations.
+- Bugfix so ``Cutout`` classes and ``ra_dec_crossmatch`` convert non-ICRS ``SkyCoord`` inputs (such as Galactic coordinates) to ICRS instead of raising ``AttributeError``. [#224]
+- Bugfix in ``TessCubeCutout`` to preserve the full ``FFI_FILE`` column format without a ``pixel`` unit, use ``removesuffix("-cube")`` instead of ``rstrip("-cube")`` for output filenames, and map ``2CDLT`` to ``CDELT2``. [#224]
+- Bugfix so ``CubeCutout`` fits the linear cutout WCS in the tangent plane around the cutout center (with a 1-pixel border for 1-pixel axes), fixing inaccurate WCS solutions for 1-2 pixel cutouts, 3-pixel cutouts across RA = 0, and cutouts near the celestial poles. [#224]
+- Bugfix so ``WCS_MSEP`` and ``WCS_SIG`` in cube cutout headers measure residuals against the full FFI WCS rather than always reporting zero. [#224]
+- Bugfix so ``ra_dec_crossmatch`` / ``_crossmatch_polygon`` computes cutout search-box corners using spherical sky offsets instead of raw RA offsets, preventing missed overlapping CCDs at non-zero declinations. [#224]
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]
