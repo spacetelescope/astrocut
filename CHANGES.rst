@@ -1,6 +1,7 @@
 Unreleased
 -----------
 
+- Fixed the cube WCS search so it checks every row without looping on small tables or skipping valid coordinates. [#223]
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]
