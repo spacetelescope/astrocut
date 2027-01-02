@@ -392,3 +392,90 @@ def test_combiner(tmpdir):
     assert len(combiner.input_hdulists[0]) == 2
 
     comb_hdu = combiner.combine(memory_only=True)
+
+
+def test_path_to_footprints_non_square_image():
+    """Points are checked against the matching image axis (array_shape is ny, nx)."""
+    img_wcs = WCS(WCS_STR, relax=True)
+    img_wcs.array_shape = (2078, 2136)
+
+    # x is inside of the image, but larger than the number of rows
+    footprints = cutout_processing.path_to_footprints(img_wcs.pixel_to_world([2100, 2110], [500, 505]), [4, 4], img_wcs)
+    assert footprints[0]["size"] == (9, 14)
+
+    # The second y is outside of the image, but smaller than the number of columns
+    footprints = cutout_processing.path_to_footprints(img_wcs.pixel_to_world([500, 505], [2070, 2100]), [4, 4], img_wcs)
+    assert footprints[0]["size"] == (4, 4)
+
+
+@pytest.mark.parametrize("num_points", [3, 5])
+@pytest.mark.parametrize("crval1", [250.35, 0.0])
+def test_center_on_path_aperture_and_positions(tmpdir, num_points, crval1):
+    """The path is followed for short paths and across RA = 0, and the aperture marks the path pixels as [y, x]."""
+    ffi_files = create_test_ffis(100, 10, dir_name=tmpdir)
+    for fle in ffi_files:
+        with fits.open(fle, mode="update") as hdul:
+            for hdu in hdul[1:]:
+                hdu.header.update({"CRVAL1": crval1, "CRPIX1": 50.0, "CRPIX2": 50.0})
+    cube_file = CubeFactory().make_cube(ffi_files, os.path.join(tmpdir, "test_cube.fits"), verbose=False)
+    cutout_maker = CutoutFactory()
+    cutout_file = cutout_maker.cube_cut(cube_file, f"{crval1} 2.28", 90, output_path=tmpdir)
+    img_wcs = cutout_maker.cube_wcs
+    img_wcs.array_shape = (100, 100)
+
+    # Path moves along x only, across the middle of the image
+    times = fits.getdata(cutout_file, 1)["TIME"] + 2457000
+    path_times = np.linspace(times[0], times[-1], num_points)
+    xs = np.linspace(20, 80, num_points)
+    path = Table(
+        {"time": Time(path_times, format="jd"), "position": img_wcs.pixel_to_world(xs, np.full(num_points, 30.2))}
+    )
+
+    output = cutout_processing.center_on_path(
+        path, [5, 5], [cutout_file], img_wcs=img_wcs, output_path=str(tmpdir), verbose=False
+    )
+    with fits.open(output) as hdul:
+        table = hdul[1].data
+        x, y = img_wcs.world_to_pixel(SkyCoord(table["TGT_RA"], table["TGT_DEC"], unit="deg"))
+        assert np.allclose(x, np.interp(table["TIME"] + 2457000, path_times, xs), atol=0.1)
+        assert np.allclose(y, 30.2, atol=0.1)
+
+        rows, cols = np.nonzero(hdul[2].data)
+        assert (rows.min(), rows.max()) == (28, 32)
+        assert cols.min() < 25 and cols.max() > 75
+
+
+def test_combiner_missing_data_per_extension():
+    """The default combiner is the mean of the pixels that have data, in every extension."""
+    coord_header = fits.Header({"RA_OBJ": 150.0, "DEC_OBJ": 2.0})
+    cutouts = []
+    for value in (1.0, 3.0):
+        img_1 = np.full((3, 3), value)
+        img_2 = img_1.copy()
+        if value == 1:
+            img_2[0, 0] = np.nan
+        cutouts.append(fits.HDUList([fits.PrimaryHDU(header=coord_header), fits.ImageHDU(img_1), fits.ImageHDU(img_2)]))
+
+    combined = cutout_processing.CutoutsCombiner(cutouts).combine(memory_only=True)
+    assert (combined[1].data == 2).all()
+    assert combined[2].data[0, 0] == 3
+    assert (combined[2].data.ravel()[1:] == 2).all()
+
+    # A combine function set by the user is used for all extensions
+    combiner = cutout_processing.CutoutsCombiner(cutouts)
+    combiner.combine_images = lambda imgs: np.nanmax(imgs, axis=0)
+    combined = combiner.combine(memory_only=True)
+    assert (combined[1].data == 3).all() and (combined[2].data == 3).all()
+
+
+def test_combiner_primary_hdu_data():
+    """Images in the primary HDU are combined."""
+    coord_header = fits.Header({"RA_OBJ": 150.0, "DEC_OBJ": 2.0})
+    cutouts = [
+        fits.HDUList([fits.PrimaryHDU(np.full((3, 3), value), header=coord_header), fits.ImageHDU(np.ones((3, 3)))])
+        for value in (1.0, 3.0)
+    ]
+    combined = cutout_processing.CutoutsCombiner(cutouts).combine(memory_only=True)
+    assert len(combined) == 3
+    assert (combined[1].data == 2).all()
+    assert (combined[2].data == 1).all()

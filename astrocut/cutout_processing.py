@@ -152,7 +152,11 @@ def _moving_target_focus(path, size, cutout_fles, verbose=False):
 
     cutout_table_list = list()
 
-    tck_tuple, u = splprep([path["position"].ra, path["position"].dec], u=path["time"].jd, s=0)
+    # Unwrap the RAs so that a path that crosses RA = 0 is continuous
+    ra = np.unwrap(path["position"].ra.deg, period=360)
+    dec = path["position"].dec.deg
+    # Paths with less than four points are too short for a cubic spline
+    tck_tuple, u = splprep([ra, dec], u=path["time"].jd, s=0, k=min(3, len(path) - 1))
 
     for fle in cutout_fles:
         log.debug("Processing file: %s", fle)
@@ -325,7 +329,8 @@ def path_to_footprints(path, size, img_wcs, max_pixels=10000):
     x, y = img_wcs.world_to_pixel(path)
 
     # Removing any coordinates outside of the img wcs
-    valid_locs = ((x >= 0) & (x < img_wcs.array_shape[0])) & ((y >= 0) & (y < img_wcs.array_shape[1]))
+    ny, nx = img_wcs.array_shape
+    valid_locs = ((x >= 0) & (x < nx)) & ((y >= 0) & (y < ny))
     x = x[valid_locs]
     y = y[valid_locs]
 
@@ -425,12 +430,11 @@ def center_on_path(
     # Building the aperture extension if possible
     if img_wcs:
         aperture = np.zeros(img_wcs.array_shape, dtype=np.int32)
+        ny, nx = aperture.shape
         x_arr, y_arr = img_wcs.world_to_pixel(SkyCoord(cutout_table["TGT_RA"], cutout_table["TGT_DEC"], unit="deg"))
-        x_2 = size[0] / 2
-        y_2 = size[1] / 2
-
-        for x, y in zip(x_arr, y_arr):
-            aperture[int(x - x_2) : int(x + x_2), int(y - y_2) : int(y + y_2)] = 1
+        # Numpy arrays are indexed [y, x]
+        for (xmin, xmax), (ymin, ymax) in _get_bounds(x_arr, y_arr, size):
+            aperture[max(ymin, 0) : min(ymax, ny), max(xmin, 0) : min(xmax, nx)] = 1
 
         aperture_hdu = fits.ImageHDU(data=aperture)
         aperture_hdu.header["EXTNAME"] = "APERTURE"
@@ -530,6 +534,7 @@ class CutoutsCombiner:
     def __init__(self, fits_list=None, exts=None, img_combiner=None):
         self.input_hdulists = None
         self.center_coord = None
+        self._default_combine_images = None
         if fits_list:
             self.load(fits_list, exts)
 
@@ -539,6 +544,7 @@ class CutoutsCombiner:
             self.combine_images = img_combiner
         else:  # load up the default combiner
             self.build_img_combiner(build_default_combine_function, builder_args=[self.input_hdulists[0], np.nan])
+            self._default_combine_images = self.combine_images
 
     def load(self, fits_list, exts=None):
         """
@@ -565,10 +571,10 @@ class CutoutsCombiner:
 
         if exts is None:
             # Go ahead and deal with possible presence of a primaryHeader and no data as first ext
-            if not cutout_hdulists[0][0].data:
+            if cutout_hdulists[0][0].data is None:
                 self.input_hdulists = [hdu[1:] for hdu in cutout_hdulists]
             else:
-                self.input_hdulists_hdus = cutout_hdulists
+                self.input_hdulists = cutout_hdulists
         else:
             self.input_hdulists = [hdu[exts] for hdu in cutout_hdulists]
 
@@ -628,7 +634,11 @@ class CutoutsCombiner:
         for ext_hdus in self.input_hdulists:
             new_header = self.combine_headers([hdu.header for hdu in ext_hdus])
 
-            new_img = self.combine_images([hdu.data for hdu in ext_hdus])
+            combine_images = self.combine_images
+            if combine_images is self._default_combine_images:
+                # The pixels without data can be different in each extension
+                combine_images = build_default_combine_function(ext_hdus, np.nan)
+            new_img = combine_images([hdu.data for hdu in ext_hdus])
             hdu_list.append(fits.ImageHDU(data=new_img, header=new_header))
 
         if memory_only:
