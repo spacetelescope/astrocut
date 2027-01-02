@@ -1,6 +1,10 @@
 Unreleased
 -----------
 
+- Bugfix in ``ImageCutout.write_as_img`` so all extensions of each input file are written with filenames matching their source file instead of dropping cutouts and misnaming extensions. [#225]
+- Bugfix in ``FITSCutout`` so empty or nonstandard ``DATE-OBS``/``MJD-OBS`` header values (such as ``''``, ``'N/A'``, or pre-1999 ``dd/mm/yy`` dates) do not raise an exception during WCS parsing. [#225]
+- Bugfix so ``Path`` and ``S3Path`` inputs work across ``Cutout`` subclasses (converting ``S3Path`` to its ``s3://`` URI and stringifying ``Path`` in ``FITSCutout._load_file_data``). [#225]
+- Bugfix in ``FITSCutout`` so integer images extending past the image edge fall back to ``fill_value=0`` when the configured fill value is non-finite (such as the default ``NaN``). [#225]
 - Fixed the GWCS alignment and dimensions of ASDF cutouts that extend beyond detector edges. [#221]
 - Bugfix so cube cutouts raise a warning and error when the cutout footprint does not overlap with the cube data. [#220]
 - Bugfix so moving-target cutouts no longer keep full-size extra copies of each footprint while building the TPF and centering on the path. [#216]

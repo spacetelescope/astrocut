@@ -102,7 +102,7 @@ class CutoutFactory:
         )
 
         # Assign these attributes to be backwards compatible
-        cutout_obj = cube_cutout.cutouts_by_file[cube_file]
+        cutout_obj = cube_cutout.cutouts[0]
         self.cube_wcs = cutout_obj.cube_wcs
         self.center_coord = cube_cutout._coordinates
         self.cutout_lims = cutout_obj.cutout_lims

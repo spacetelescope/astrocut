@@ -15,14 +15,14 @@ from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astropy.table import Table
 from astropy.time import Time
-from astropy.wcs import FITSFixedWarning
+from astropy.wcs import WCS, FITSFixedWarning
 from PIL import Image
 
 from astrocut.fits_cutout import FITSCutout, fits_cut
 
 from .. import __version__
 from ..exceptions import DataWarning, InputWarning, InvalidInputError, InvalidQueryError
-from .utils_for_test import create_test_imgs
+from .utils_for_test import add_wcs_nosip_keywords, create_test_imgs
 
 
 # Fixture to create test images
@@ -729,3 +729,61 @@ def test_fits_cutout_img_errors(tmpdir, test_images, center_coord, cutout_size):
             FITSCutout(test_images[:3], center_coord, cutout_size).write_as_img(
                 colorize=True, output_format="png", output_dir=tmpdir
             )
+
+
+def _write_image(path, data, **keywords):
+    """Write an image with a simple WCS and return its filename."""
+    hdu = fits.ImageHDU(data)
+    add_wcs_nosip_keywords(hdu, data.shape[0])
+    hdu.header.update(keywords)
+    fits.HDUList([fits.PrimaryHDU(), hdu]).writeto(path)
+    return str(path)
+
+
+@pytest.mark.parametrize("dtype", ["int16", "uint16", "int32"])
+def test_fits_cutout_integer_image_partial_overlap(tmp_path, dtype):
+    """Integer images cannot be filled with the default fill value NaN, 0 is used."""
+    data = np.arange(1, 2501).reshape(50, 50).astype(dtype)
+    file = _write_image(tmp_path / "int.fits", data)
+    coord = WCS(fits.getheader(file, 1)).pixel_to_world(0, 25)
+
+    cutout = FITSCutout(file, coord, 5, limit_rounding_method="ceil").fits_cutouts[0][1].data
+    assert cutout.dtype.kind == data.dtype.kind
+    assert np.array_equal(cutout[:, 2:], data[23:28, :3])
+    assert (cutout[:, :2] == 0).all()
+
+
+def test_fits_cutout_path_input(tmp_path):
+    """Path objects are accepted as input, alone or in a list."""
+    file = _write_image(tmp_path / "img.fits", np.ones((50, 50), dtype=np.float32))
+    coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
+    for input_files in (Path(file), [Path(file)]):
+        assert FITSCutout(input_files, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)
+
+
+@pytest.mark.parametrize("date_obs", ["", "N/A", "14/02/99"])
+def test_fits_cutout_nonstandard_date(tmp_path, date_obs):
+    """A DATE-OBS value that cannot be parsed does not prevent the cutout."""
+    file = _write_image(tmp_path / "img.fits", np.ones((50, 50), dtype=np.float32), **{"DATE-OBS": date_obs})
+    coord = WCS(fits.getheader(file, 1)).pixel_to_world(25, 25)
+    assert FITSCutout(file, coord, 5).fits_cutouts[0][1].data.shape == (5, 5)
+
+
+def test_write_as_img_multiple_extensions(tmp_path):
+    """One image is written for each extension of each file."""
+    rng = np.random.default_rng(0)
+    files = []
+    for i in range(2):
+        hdus = [fits.ImageHDU(rng.random((50, 50)).astype(np.float32)) for _ in range(2)]
+        for hdu in hdus:
+            add_wcs_nosip_keywords(hdu, 50)
+        files.append(str(tmp_path / f"file{i}.fits"))
+        fits.HDUList([fits.PrimaryHDU(), *hdus]).writeto(files[-1])
+    coord = WCS(fits.getheader(files[0], 1)).pixel_to_world(25, 25)
+
+    cutout = FITSCutout(files, coord, 9, extension="all")
+    paths = cutout.write_as_img(output_dir=tmp_path, output_format="png")
+    assert [Path(p).name[:5] for p in paths] == ["file0", "file0", "file1", "file1"]
+    assert len(set(paths)) == 4
+    for out_path, img in zip(paths, cutout.image_cutouts):
+        assert np.array_equal(np.array(Image.open(out_path)), np.array(img))

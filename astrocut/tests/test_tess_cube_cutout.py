@@ -12,6 +12,7 @@ import pytest
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astropy.wcs import WCS, FITSFixedWarning, NoWcsKeywordsFoundError
+from s3path import S3Path
 
 from ..cube_cutout import CubeCutout
 from ..cube_factory import CubeFactory
@@ -523,3 +524,12 @@ def test_tess_cube_cutout_no_reference_cycle(cube_file, coordinates, cutout_size
     finally:
         if was_enabled:
             gc.enable()
+
+
+def test_s3path_input_is_opened_by_uri(monkeypatch):
+    """S3Path objects refer to files in the cloud, not to local files."""
+    opened = []
+    monkeypatch.setattr(TessCubeCutout, "_cutout_file", lambda self, file: opened.append(file))
+    with pytest.raises(InvalidQueryError):
+        TessCubeCutout(S3Path("/bucket/cube.fits"), "10 10", 5)
+    assert opened == ["s3://bucket/cube.fits"]

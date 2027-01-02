@@ -210,7 +210,7 @@ class FITSCutout(ImageCutout):
         """
         # Account for cloud-hosted files
         fsspec_kwargs = None
-        if "s3://" in input_file:
+        if "s3://" in str(input_file):
             fsspec_kwargs = {"anon": True}
             if self._fsspec_kwargs:
                 fsspec_kwargs.update(self._fsspec_kwargs)
@@ -254,10 +254,14 @@ class FITSCutout(ImageCutout):
         # handing off to WCS(), which otherwise translates them itself, incompletely.
         modernize_wcs_keywords(hdu_header)
 
-        if "DATE-OBS" not in hdu_header and "MJD-OBS" in hdu_header:
-            hdu_header["DATE-OBS"] = Time(hdu_header["MJD-OBS"], format="mjd").isot
-        elif "MJD-OBS" not in hdu_header and "DATE-OBS" in hdu_header:
-            hdu_header["MJD-OBS"] = Time(hdu_header["DATE-OBS"]).mjd
+        try:
+            if "DATE-OBS" not in hdu_header and "MJD-OBS" in hdu_header:
+                hdu_header["DATE-OBS"] = Time(hdu_header["MJD-OBS"], format="mjd").isot
+            elif "MJD-OBS" not in hdu_header and "DATE-OBS" in hdu_header:
+                hdu_header["MJD-OBS"] = Time(hdu_header["DATE-OBS"]).mjd
+        except (TypeError, ValueError):
+            # The date is not needed for the cutout, so a missing or nonstandard value is left as it is
+            log.debug("Observation date could not be converted, DATE-OBS and MJD-OBS are not changed.")
 
         # We are going to reroute the logging to a string stream temporarily so we can
         # intercept any message from astropy, chiefly the "Inconsistent SIP distortion information"
@@ -385,13 +389,19 @@ class FITSCutout(ImageCutout):
             The cutout object.
         """
         log.debug("Original image shape: %s", img_section.shape)
+
+        # Integer images cannot hold NaN, use 0 for the pixels outside of the image in that case
+        fill_value = self._fill_value
+        if np.issubdtype(img_section[:1, :1].dtype, np.integer) and not np.isfinite(fill_value):
+            fill_value = 0
+
         cutout = Cutout2D(
             img_section,
             position=self._coordinates,
             size=(self._cutout_size[1], self._cutout_size[0]),
             wcs=img_wcs,
             mode="partial",
-            fill_value=self._fill_value,
+            fill_value=fill_value,
             copy=True,
             limit_rounding_method=self.round_func,
         )
