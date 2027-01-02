@@ -320,3 +320,29 @@ def test_get_tess_sectors_no_matches(monkeypatch, coordinates):
     sector_table = get_tess_sectors(coordinates, 0)
     assert isinstance(sector_table, Table)
     assert len(sector_table) == 0
+
+
+@pytest.mark.parametrize("dec", [0, 60, -80, 89.9])
+def test_ra_dec_crossmatch_high_declination(dec):
+    """The cutout size is an angle on the sky at every declination."""
+    # Square footprint of one degree, centered 0.6 deg east of the target: the edge is 0.1 deg away
+    target = SkyCoord(120, dec, unit="deg")
+    center = target.spherical_offsets_by(0.6 * u.deg, 0 * u.deg)
+    corners = center.spherical_offsets_by([-0.5, 0.5, 0.5, -0.5] * u.deg, [-0.5, -0.5, 0.5, 0.5] * u.deg)
+    polygon = SphericalPolygon.from_radec(corners.ra.deg, corners.dec.deg, center=(center.ra.deg, center.dec.deg))
+    ffis = Table(names=["polygon"], dtype=[SphericalPolygon])
+    ffis["polygon"] = [polygon]
+
+    assert len(ra_dec_crossmatch(ffis, target, 0.3 * u.deg)) == 1  # half size is 0.15 deg
+    assert len(ra_dec_crossmatch(ffis, target, 0.1 * u.deg)) == 0  # half size is 0.05 deg
+
+
+def test_ra_dec_crossmatch_non_icrs_frame():
+    """Coordinates in non-ICRS frames (e.g. Galactic) are converted to ICRS."""
+    target = SkyCoord(120, -40, unit="deg")
+    corners = target.spherical_offsets_by([-0.5, 0.5, 0.5, -0.5] * u.deg, [-0.5, -0.5, 0.5, 0.5] * u.deg)
+    polygon = SphericalPolygon.from_radec(corners.ra.deg, corners.dec.deg, center=(target.ra.deg, target.dec.deg))
+    ffis = Table(names=["polygon"], dtype=[SphericalPolygon])
+    ffis["polygon"] = [polygon]
+
+    assert len(ra_dec_crossmatch(ffis, target.galactic, 0.2 * u.deg)) == 1

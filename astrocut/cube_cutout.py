@@ -12,12 +12,12 @@ from astropy import wcs
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astropy.wcs import WCS
+from astropy.wcs.utils import celestial_frame_to_wcs
 from s3path import S3Path
 
 from . import log
 from .cutout import Cutout
 from .exceptions import InvalidInputError, InvalidQueryError
-from .utils.wcs_fitting import fit_wcs_from_points
 
 
 class CubeCutout(Cutout, ABC):
@@ -483,27 +483,18 @@ class CubeCutout(Cutout, ABC):
             """
             raise NotImplementedError("Subclasses must implement this method.")
 
-        def _fit_cutout_wcs(self, cutout_shape: Tuple[int, int]) -> Tuple[float, float]:
+        def _fit_cutout_wcs(self, cutout_shape: Tuple[int, int]) -> None:
             """
             Given a full (including SIP coefficients) WCS for the cutout,
             calculate the best fit linear WCS and a measure of the goodness-of-fit.
 
             The new WCS is stored in ``self.wcs``.
-            Goodness-of-fit measures are returned and stored in ``self.wcs_fit``.
+            Goodness-of-fit measures are stored in ``self.wcs_fit``.
 
             Parameters
             ----------
-            cutout_wcs :  `~astropy.wcs.WCS`
-                The full (including SIP coefficients) cutout WCS object
             cutout_shape : tuple
-                The shape of the cutout in the form (width, height).
-
-            Returns
-            -------
-            max_dist : float
-                The maximum separation between the original and fitted WCS in degrees.
-            sigma : float
-                The error measurement of the fit in degrees.
+                The shape of the cutout in the form (ny, nx).
             """
             # Getting matched pixel, world coordinate pairs
             # We will choose no more than 100 pixels spread evenly throughout the image
@@ -535,15 +526,30 @@ class CubeCutout(Cutout, ABC):
             if yvals[-1] != height - 1:
                 yvals.append(height - 1)
 
+            # One pixel along an axis does not constrain a linear WCS, add a one pixel border in that case
+            if width == 1:
+                xvals = [-1, 0, 1]
+            if height == 1:
+                yvals = [-1, 0, 1]
+
             # Generate pixel coordinate pairs
             pix_inds = np.array(list(product(xvals, yvals)))
 
             # Convert pixel coordinates to world coordinates
             world_pix = SkyCoord(self.wcs.all_pix2world(pix_inds, 0), unit="deg")
 
-            # Fit a linear WCS
-            linear_wcs = fit_wcs_from_points([pix_inds[:, 0], pix_inds[:, 1]], world_pix, proj_point="center")
-            self.wcs = linear_wcs
+            # Fit a linear WCS, projected about the sky position of the cutout center. The fit is done in the
+            # projection plane, so that it is also valid at the celestial poles and across RA = 0
+            linear_wcs = celestial_frame_to_wcs(world_pix.frame, projection="TAN")
+            linear_wcs.wcs.crval = self.wcs.all_pix2world([[(width - 1) / 2, (height - 1) / 2]], 0)[0]
+            linear_wcs.wcs.crpix = [1, 1]  # with a unit matrix the 0-based pixels are the projection plane coordinates
+            plane = np.transpose(linear_wcs.world_to_pixel(world_pix))
+            design = np.column_stack([pix_inds, np.ones(len(pix_inds))])
+            coeffs = np.linalg.lstsq(design, plane, rcond=None)[0]
+            matrix, offset = coeffs[:2].T, coeffs[2]
+            linear_wcs.wcs.pc = matrix
+            linear_wcs.wcs.crpix = 1 - np.linalg.solve(matrix, offset)
+            linear_wcs.pixel_shape = (int(width), int(height))
 
             # Evaluate fit using all the pixels in the cutout
             full_pix_inds = np.array(list(product(range(width), range(height))))
@@ -554,6 +560,9 @@ class CubeCutout(Cutout, ABC):
             dists = world_pix_original.separation(world_pix_fitted).to("deg")
             max_dist = dists.max().value
             sigma = np.sqrt(np.sum(dists.value**2))
+
+            # The linear WCS replaces the full WCS only after the residuals have been computed
+            self.wcs = linear_wcs
 
             # Store fit quality metrics
             self.wcs_fit["WCS_MSEP"][0] = max_dist

@@ -197,7 +197,7 @@ class TessCubeCutout(CubeCutout):
             "1CUNI{}": [wcs_header["CUNIT1"], "physical unit in column dimension"],
             "2CUNI{}": [wcs_header["CUNIT2"], "physical unit in row dimension"],
             "1CDLT{}": [wcs_header["CDELT1"], "[deg] pixel scale in RA dimension"],
-            "2CDLT{}": [wcs_header["CDELT1"], "[deg] pixel scale in DEC dimension"],
+            "2CDLT{}": [wcs_header["CDELT2"], "[deg] pixel scale in DEC dimension"],
             # Coordinate transformation matrix (PC) keywords
             "11PC{}": [wcs_header["PC1_1"], "Coordinate transformation matrix element"],
             "12PC{}": [wcs_header["PC1_2"], "Coordinate transformation matrix element"],
@@ -419,9 +419,8 @@ class TessCubeCutout(CubeCutout):
             cols.append(fits.Column(name=col_name, format="E", unit="pixel", disp="E14.7"))
 
         # Add the FFI_FILE column (not in the pipeline tpfs)
-        cols.append(
-            fits.Column(name="FFI_FILE", format="38A", unit="pixel", array=cube_fits[2].columns["FFI_FILE"].array)
-        )
+        ffi_file_col = cube_fits[2].columns["FFI_FILE"]
+        cols.append(fits.Column(name="FFI_FILE", format=ffi_file_col.format, array=ffi_file_col.array))
 
         # Pixel columns have no input arrays, so from_columns allocates the row buffer
         # once (zeros) and does not keep full-size scratch cubes. Real values are copied in after.
@@ -546,7 +545,7 @@ class TessCubeCutout(CubeCutout):
             # Determine file name
             if not output_file or len(self._input_files) > 1:
                 filename = self._make_cutout_filename(
-                    Path(file).stem.rstrip("-cube"),
+                    Path(file).stem.removesuffix("-cube"),
                     self._coordinates,
                     legacy_filenames=legacy_filenames,
                     cutout_lims=cutout.cutout_lims,
@@ -604,7 +603,7 @@ class TessCubeCutout(CubeCutout):
         def build_entries():
             for file, tpf in self.tpf_cutouts_by_file.items():
                 arcname = self._make_cutout_filename(
-                    Path(file).stem.rstrip("-cube"),
+                    Path(file).stem.removesuffix("-cube"),
                     self._coordinates,
                     legacy_filenames=legacy_filenames,
                     cutout_lims=self.cutouts_by_file[file].cutout_lims,

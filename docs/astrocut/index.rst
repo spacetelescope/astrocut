@@ -648,7 +648,7 @@ The ``tpf_cutouts`` attribute is a list of cutouts as `~astropy.io.fits.HDUList`
   Filename: (No file associated with this HDUList)
   No.    Name      Ver    Type      Cards   Dimensions   Format
   0  PRIMARY       1 PrimaryHDU      42   ()
-  1  PIXELS        1 BinTableHDU    222   144R x 12C   [D, E, J, 25J, 25E, 25E, 25E, 25E, J, E, E, 38A]
+  1  PIXELS        1 BinTableHDU    222   144R x 12C   [D, E, J, 25J, 25E, 25E, 25E, 25E, J, E, E, 44A]
   2  APERTURE      1 ImageHDU        45   (5, 5)   float64
 
 To write the cutout target pixel files to FITS files, use the `~astrocut.TessCubeCutout.write_as_tpf` method.
@@ -668,7 +668,7 @@ This method returns a list of paths to the cutout TPF files. The file names will
   Filename: img_251.51_32.36_5x5_astrocut.fits
   No.    Name      Ver    Type      Cards   Dimensions   Format
   0  PRIMARY       1 PrimaryHDU      42   ()
-  1  PIXELS        1 BinTableHDU    222   144R x 12C   [D, E, J, 25J, 25E, 25E, 25E, 25E, J, E, E, 38A]
+  1  PIXELS        1 BinTableHDU    222   144R x 12C   [D, E, J, 25J, 25E, 25E, 25E, 25E, J, E, E, 44A]
   2  APERTURE      1 ImageHDU        45   (5, 5)   float64
 
 By default, the cutouts are written to the current working directory. You can specify a different output directory using the
@@ -705,8 +705,8 @@ Note that ``Total Time`` results may vary from machine to machine.
   DEBUG: Image cutout cube shape: (3705, 30, 30) [CubeCutout]
   DEBUG: Uncertainty cutout cube shape: (3705, 30, 30) [CubeCutout]
   DEBUG: Cutout center coordinate: 217.42893801, -62.67949189 [CubeCutout]
-  DEBUG: Maximum distance between approximate and true location: 0.0 [CubeCutout]
-  DEBUG: Error in approximate WCS (sigma): 0.0000 [CubeCutout]
+  DEBUG: Maximum distance between approximate and true location: 3.593783894004561e-05 [CubeCutout]
+  DEBUG: Error in approximate WCS (sigma): 0.0003 [CubeCutout]
   DEBUG: Total time: 3.94 sec [CubeCutout]
 
 The same call made without multithreading enabled will result in a longer processing time, depending on the cutout size.
@@ -725,8 +725,8 @@ Note that multithreading is disabled by default.
   DEBUG: Image cutout cube shape: (3705, 30, 30) [CubeCutout]
   DEBUG: Uncertainty cutout cube shape: (3705, 30, 30) [CubeCutout]
   DEBUG: Cutout center coordinate: 217.42893801, -62.67949189 [CubeCutout]
-  DEBUG: Maximum distance between approximate and true location: 0.0 [CubeCutout]
-  DEBUG: Error in approximate WCS (sigma): 0.0000 [CubeCutout]
+  DEBUG: Maximum distance between approximate and true location: 3.593783894004561e-05 [CubeCutout]
+  DEBUG: Error in approximate WCS (sigma): 0.0003 [CubeCutout]
   DEBUG: Total time: 9.65 sec [CubeCutout]
 
 
@@ -769,7 +769,7 @@ The ``tpf_cutouts`` attribute is a list of cutouts as `~astropy.io.fits.HDUList`
   Filename: (No file associated with this HDUList)
   No.    Name      Ver    Type      Cards   Dimensions   Format
     0  PRIMARY       1 PrimaryHDU      55   ()
-    1  PIXELS        1 BinTableHDU    144   1282R x 12C   ['D', 'E', 'J', '100J', '100E', '100E', '100E', '100E', 'J', 'E', 'E', '38A']
+    1  PIXELS        1 BinTableHDU    144   1282R x 12C   ['D', 'E', 'J', '100J', '100E', '100E', '100E', '100E', 'J', 'E', 'E', '44A']
     2  APERTURE      1 ImageHDU        80   (10, 10)   int32
 
 To write the cutout target pixel files to FITS files, use the `~astrocut.TessFootprintCutout.write_as_tpf` method. This method
@@ -788,7 +788,7 @@ returns a list of paths to the cutout TPF files.
   Filename: tess-s0001-4-4_83.4063097_-62.4897713_10-x-10_astrocut.fits
   No.    Name      Ver    Type      Cards   Dimensions   Format
     0  PRIMARY       1 PrimaryHDU      57   ()
-    1  PIXELS        1 BinTableHDU    281   1282R x 12C   [D, E, J, 100J, 100E, 100E, 100E, 100E, J, E, E, 38A]
+    1  PIXELS        1 BinTableHDU    280   1282R x 12C   [D, E, J, 100J, 100E, 100E, 100E, 100E, J, E, E, 44A]
     2  APERTURE      1 ImageHDU        82   (10, 10)   int32
 
 By default, the cutouts are written to the current working directory. You can specify a different output directory using the

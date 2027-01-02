@@ -110,8 +110,13 @@ def test_tess_cube_cutout(cube_file, num_images, cutout_size, coordinates, cutou
     assert isinstance(cutout_wcs, WCS)
     assert np.all(np.round(cutout_wcs.world_to_pixel(coordinates)) == (cutout_size // 2, cutout_size // 2))
     assert cutout_wcs.pixel_shape == (cutout_size, cutout_size)
-    assert cutout.wcs_fit["WCS_MSEP"][0] == 0
-    assert cutout.wcs_fit["WCS_SIG"][0] == 0
+    # Goodness of fit measures compare the linear cutout WCS with the full FFI WCS
+    yy, xx = np.mgrid[0:cutout_size, 0:cutout_size]
+    xmin, ymin = cutout.cutout_lims[:, 0]
+    seps = cutout_wcs.pixel_to_world(xx, yy).separation(cutout.cube_wcs.pixel_to_world(xx + xmin, yy + ymin)).deg
+    assert np.isclose(cutout.wcs_fit["WCS_MSEP"][0], seps.max(), rtol=1e-3, atol=1e-10)
+    assert cutout.wcs_fit["WCS_MSEP"][0] > 0
+    assert np.isclose(cutout.wcs_fit["WCS_SIG"][0], np.sqrt((seps**2).sum()), rtol=1e-3, atol=1e-10)
 
 
 def test_tess_cube_cutout_tpf(cube_file, num_images, cutout_size, coordinates, cutout_lims):
@@ -187,8 +192,8 @@ def test_tess_cube_cutout_tpf(cube_file, num_images, cutout_size, coordinates, c
     expected_kwds = {
         "WCAX4": 2,
         "1CTYP4": "RA---TAN",
-        "1CRPX4": 3.5001859532379,
-        "1CRVL4": 256.88385406791,
+        "1CRPX4": 3.4998997596363,
+        "1CRVL4": 256.88385561361,
         "1CUNI4": "deg",
     }
     for kwd, val in expected_kwds.items():
@@ -523,3 +528,46 @@ def test_tess_cube_cutout_no_reference_cycle(cube_file, coordinates, cutout_size
     finally:
         if was_enabled:
             gc.enable()
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 11])
+@pytest.mark.parametrize("crval", [(100.0, 10.0), (0.0, 10.0), (0.0, -90.0)])
+def test_cutout_wcs_accuracy(tmp_path, crval, size):
+    """The linear cutout WCS agrees with the FFI WCS for small cutouts, across RA = 0 and at the celestial pole."""
+    ffi_files = create_test_ffis(50, 2, dir_name=tmp_path)
+    for file in ffi_files:
+        with fits.open(file, mode="update") as hdul:
+            for hdu in hdul[1:]:
+                hdu.header.update({"CRVAL1": crval[0], "CRVAL2": crval[1], "CRPIX1": 25.0, "CRPIX2": 25.0})
+    cube_file = CubeFactory().make_cube(ffi_files, tmp_path / "cube.fits", verbose=False)
+    ffi_wcs = TessCubeCutout.parse_table_wcs(fits.getdata(cube_file, 2))
+
+    cutout = TessCubeCutout(cube_file, ffi_wcs.pixel_to_world(24.7, 23.6), size).cutouts[0]
+    yy, xx = np.mgrid[0:size, 0:size]
+    expected = ffi_wcs.pixel_to_world(xx + cutout.cutout_lims[0, 0], yy + cutout.cutout_lims[1, 0])
+    assert expected.separation(cutout.wcs.pixel_to_world(xx, yy)).arcsec.max() < 0.1
+    # The pixel scale is right as well
+    area = abs(np.linalg.det(cutout.wcs.pixel_scale_matrix))
+    assert np.isclose(area, abs(np.linalg.det(ffi_wcs.pixel_scale_matrix)), rtol=1e-2)
+
+
+def test_tess_cube_cutout_ffi_file_names(tmp_path):
+    """The complete names of the FFIs are in the cutout, their usual length is 44 characters."""
+    basename = "tess20182061929{:02d}-s0001-4-2-0120-s_ffic.fits"
+    ffi_files = create_test_ffis(10, 2, dir_name=tmp_path, basename=basename)
+    cube_file = CubeFactory().make_cube(ffi_files, tmp_path / "my_ice-cube.fits", verbose=False)
+    wcs = TessCubeCutout.parse_table_wcs(fits.getdata(cube_file, 2))
+
+    cutout = TessCubeCutout(cube_file, wcs.pixel_to_world(5, 5), 3)
+    assert list(cutout.tpf_cutouts[0][1].data["FFI_FILE"]) == [Path(file).name for file in ffi_files]
+    assert cutout.tpf_cutouts[0][1].columns["FFI_FILE"].unit is None
+    # Only the suffix "-cube" is removed from the file name
+    assert Path(cutout.write_as_tpf(tmp_path)[0]).name.startswith("my_ice_")
+
+
+def test_tess_cube_cutout_coordinate_frame(cube_file, coordinates, cutout_size):
+    """Coordinates in any frame are accepted."""
+    expected = TessCubeCutout(cube_file, coordinates, cutout_size)
+    cutout = TessCubeCutout(cube_file, SkyCoord(coordinates, unit="deg").galactic, cutout_size)
+    assert np.array_equal(cutout.cutouts[0].data, expected.cutouts[0].data)
+    assert np.isclose(cutout.tpf_cutouts[0][0].header["RA_OBJ"], expected.tpf_cutouts[0][0].header["RA_OBJ"])
